@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">LIFEConnect</string>
+    <string name="title_activity_main">LIFEConnect</string>
+    <string name="package_name">in.lifeconnect.app</string>
+    <string name="custom_url_scheme">in.lifeconnect.app</string>
+</resources>
