@@ -96,7 +96,12 @@ export const AuthPage: React.FC = () => {
       const user = await login(email, password);
       redirectByRole(user.role);
     } catch (err: any) {
-      setError(err.message || 'Sign in failed');
+      const msg = err.message || 'Sign in failed';
+      setError(
+        msg.includes('Invalid')
+          ? `${msg}. New user? Switch to "Donor Signup" or "Institution" above to register your email.`
+          : msg
+      );
     } finally {
       setLoading(false);
     }
@@ -380,8 +385,11 @@ export const AuthPage: React.FC = () => {
                     </button>
                   </div>
                   {otpPreview && (
-                    <div className="p-2.5 rounded-xl bg-info-container text-on-info-container text-xs space-y-2">
-                      <p>Dev Sandbox OTP Preview: <strong className="font-mono">{otpPreview}</strong></p>
+                    <div className="p-3 rounded-xl bg-info-container text-on-info-container text-xs space-y-2 border border-info/20">
+                      <p>
+                        SMS gateway not connected. Use this on-screen OTP:{' '}
+                        <strong className="font-mono text-sm">{otpPreview}</strong>
+                      </p>
                       <div className="flex gap-2">
                         <input
                           placeholder="Enter 6-digit OTP"
@@ -415,7 +423,14 @@ export const AuthPage: React.FC = () => {
                   />
                   <button
                     type="button"
-                    onClick={() => setStep(2)}
+                    onClick={() => {
+                      if (!donorForm.full_name.trim() || !donorForm.email.includes('@') || donorForm.phone.trim().length < 10 || donorForm.password.length < 8) {
+                        setError('Please enter your full name, valid email, 10+ digit mobile number, and a password (min 8 chars).');
+                        return;
+                      }
+                      setError('');
+                      setStep(2);
+                    }}
                     className="w-full py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold"
                   >
                     Continue
