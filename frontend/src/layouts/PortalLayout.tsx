@@ -125,29 +125,60 @@ export const PortalLayout: React.FC<{
 
   return (
     <div className="min-h-screen w-full flex flex-col lg:flex-row bg-warm-background">
-      {/* Desktop Sidebar */}
+      {/* Desktop Sidebar & Mobile Header */}
       <aside className="w-full lg:w-64 shrink-0 bg-surface border-b lg:border-b-0 lg:border-r border-outline flex flex-col justify-between p-4">
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-soft-blush flex items-center justify-center border border-outline">
+        <div className="space-y-4 lg:space-y-6">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-soft-blush flex items-center justify-center border border-outline shrink-0">
                 <BloodDropLogo size={26} />
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="font-bold text-[15px] text-on-surface block leading-tight">
                   LIFE<span className="text-primary">Connect</span>
                 </span>
-                <span className="text-xs font-medium text-on-surface-variant">{portalTitle}</span>
+                <span className="text-xs font-medium text-on-surface-variant truncate block">{portalTitle}</span>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-lg border border-outline text-on-surface"
-              aria-label="Toggle menu"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
+            <div className="flex lg:hidden items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={toggleLang}
+                className="px-2.5 py-1.5 rounded-lg bg-surface-container border border-outline text-xs font-semibold text-on-surface"
+              >
+                {t('switchLang')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setNotifOpen(true)}
+                aria-label="Notifications"
+                className="relative p-2 rounded-lg border border-outline bg-surface"
+              >
+                <Bell className="w-4 h-4" />
+                {unread > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-primary text-on-primary text-[10px] font-bold flex items-center justify-center">
+                    {unread}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label={t('logout')}
+                title={t('logout')}
+                className="p-2 rounded-lg border border-outline bg-surface text-critical hover:bg-critical-container"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="p-2 rounded-lg border border-outline text-on-surface"
+                aria-label="Toggle menu"
+              >
+                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </button>
+            </div>
           </div>
 
           <nav className={`${mobileMenuOpen ? 'flex' : 'hidden'} lg:flex flex-col gap-1`}>
@@ -176,6 +207,14 @@ export const PortalLayout: React.FC<{
                 </Link>
               );
             })}
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="lg:hidden mt-2 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-critical/30 bg-critical-container/60 text-on-critical-container text-xs font-semibold"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>{t('logout')} / Switch Account</span>
+            </button>
           </nav>
         </div>
 
