@@ -1,9 +1,13 @@
 import random
+import secrets
+import uuid
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
+from app.core.config import get_settings
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -369,3 +373,94 @@ def change_password(
         actor_role=current_user.role,
     )
     return {"updated": True, "message": "Password updated successfully."}
+
+
+@router.post("/google", response_model=TokenResponse)
+async def google_sign_in(payload: dict, request: Request, db: Session = Depends(get_db)):
+    settings = get_settings()
+    if not settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google Sign-In is not configured yet on the server (missing GOOGLE_CLIENT_ID).",
+        )
+
+    id_token = payload.get("id_token")
+    if not id_token:
+        raise HTTPException(status_code=400, detail="Missing Google id_token.")
+
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        resp = await client.get(
+            "https://oauth2.googleapis.com/tokeninfo",
+            params={"id_token": id_token},
+        )
+    if resp.status_code != 200:
+        raise HTTPException(status_code=401, detail="Invalid or expired Google token.")
+
+    info = resp.json()
+    if info.get("aud") != settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=401, detail="Google token audience mismatch.")
+    if str(info.get("email_verified", "")).lower() != "true":
+        raise HTTPException(status_code=401, detail="Google account email is not verified.")
+
+    email = info.get("email")
+    full_name = info.get("name") or (email.split("@")[0] if email else "LIFEConnect User")
+    if not email:
+        raise HTTPException(status_code=400, detail="Google account did not provide an email address.")
+
+    user = db.query(User).filter(User.email == email, User.is_deleted == False).first()
+    if not user:
+        user = User(
+            email=email,
+            phone=f"g-{uuid.uuid4().hex[:14]}",
+            full_name=full_name,
+            password_hash=get_password_hash(secrets.token_urlsafe(32)),
+            role="DONOR",
+            language="en",
+            is_email_verified=True,
+            is_phone_verified=False,
+        )
+        db.add(user)
+        db.flush()
+
+        db.add(
+            UserConsent(
+                user_id=user.id,
+                health_data_consent=False,
+                privacy_policy_accepted=True,
+                terms_accepted=True,
+                ip_address=request.client.host if request.client else None,
+            )
+        )
+        db.add(
+            DonorProfile(
+                user_id=user.id,
+                blood_group="O+",
+                age=25,
+                city="Bengaluru",
+                is_available=False,
+                medically_verified_eligible=False,
+            )
+        )
+        db.commit()
+        db.refresh(user)
+        action = "GOOGLE_REGISTER_DONOR"
+    else:
+        if not user.is_active:
+            raise HTTPException(status_code=403, detail="Account is deactivated.")
+        user.is_email_verified = True
+        db.commit()
+        action = "GOOGLE_LOGIN"
+
+    log_audit_event(
+        db,
+        action=action,
+        resource_type="User",
+        resource_id=str(user.id),
+        actor_user_id=user.id,
+        actor_role=user.role,
+        ip_address=request.client.host if request.client else None,
+    )
+
+    access = create_access_token(str(user.id), user.role)
+    refresh = create_refresh_token(str(user.id), user.role)
+    return TokenResponse(access_token=access, refresh_token=refresh, user=_serialize_user(user, db))

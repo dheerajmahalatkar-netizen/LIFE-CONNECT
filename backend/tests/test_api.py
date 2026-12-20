@@ -243,3 +243,8 @@ def test_unverified_institution_blocked_from_emergency():
         headers=headers,
     )
     assert em_res.status_code == 403
+
+
+def test_google_signin_unconfigured_returns_503():
+    res = _req("POST", "/api/v1/auth/google", json={"id_token": "dummy"})
+    assert res.status_code == 503
