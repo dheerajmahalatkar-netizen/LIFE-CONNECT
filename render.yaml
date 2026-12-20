@@ -29,4 +29,4 @@ services:
           name: lifeconnect-db
           property: connectionString
       - key: CORS_ORIGINS
-        value: https://lifeconnect.vercel.app
+        value: https://life-connect-2.vercel.app
