@@ -21,7 +21,6 @@ class Settings(BaseSettings):
 
     FCM_SERVER_KEY: str = ""
     FCM_PROJECT_ID: str = ""
-    GOOGLE_CLIENT_ID: str = ""
 
     NOMINATIM_BASE_URL: str = "https://nominatim.openstreetmap.org"
     OSRM_BASE_URL: str = "https://router.project-osrm.org"
